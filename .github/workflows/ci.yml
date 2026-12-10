@@ -34,6 +34,9 @@ jobs:
           base=http://127.0.0.1:8080
           curl -fsS --retry 15 --retry-all-errors --retry-delay 1 "$base/" | grep -q 'NetWatch'
           curl -fsS "$base/api/v1/health/live" | jq -e '.status == "alive"'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: untrusted.example' "$base/api/v1/health/live")" = 421
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: untrusted.example' http://127.0.0.1:8000/api/v1/health/live)" = 400
+          curl -fsS -D - -o /dev/null "$base/api/v1/health/live" | grep -qi '^cache-control: no-store'
           curl -fsS "$base/api/v1/health/ready" | jq -e '.status == "ready"'
           targets="$base/api/v1/targets"
           for attempt in {1..10}; do
@@ -44,6 +47,8 @@ jobs:
           curl -fsS "$targets" | jq -e --arg ip "$db_ip" 'length == 1 and .[0].address == $ip and .[0].configured'
           result=$(curl -fsS "$targets/$id/status" | jq -e 'select(.available and .latency_ms >= 0) | .id')
           curl -fsS "$targets/$id/history?limit=1" | jq -e --argjson result "$result" '.[0].id == $result'
+          curl -fsS "$targets" | jq -e --argjson result "$result" '.[0].latest.id == $result and .[0].latest.available == true'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$targets?after=2147483648")" = 422
           curl -fsS "$targets/$id/history?before=$result" | jq -e 'length == 0'
           test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$targets")" = 405
           docker compose stop db
