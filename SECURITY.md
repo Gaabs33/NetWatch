@@ -8,7 +8,7 @@ This unauthenticated development stack trusts the local host and its Docker oper
 
 Only the database container receives the bootstrap administrator credential. The migration login can create objects in the project schema. The API and its in-process worker share a login with schema usage, select access, column-limited inserts on the monitoring tables and sequence usage. Only the migrator creates or alters application tables. Neither application role has cluster administration privileges. The API and web processes run as non-root. Docker operators can inspect container environment variables. Restrict access to Docker, the database volume and the local environment file.
 
-Health checks use a fixed database destination configured by the operator and a constant SQL statement. Error responses expose no exception details. Only operators with local configuration access can define targets. Read-only endpoints expose target addresses and history to local callers. Protect Docker and the local host accordingly.
+Health checks use a fixed database destination configured by the operator and a constant SQL statement. Error responses expose no exception details. ICMP uses connected Linux ping datagram sockets with a namespace-scoped group grant. The API runs without Linux capabilities. Echo probes require the same CIDR authorization as TCP. Only operators with local configuration access can define targets. Read-only endpoints expose target addresses and history to local callers. Protect Docker and the local host accordingly.
 
 ## Future target authorization and SSRF controls
 
