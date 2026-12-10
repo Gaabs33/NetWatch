@@ -55,5 +55,26 @@ it('rejects malformed target payloads', async () => {
   }))
   render(<App />)
   await screen.findByRole('alert')
-  expect(screen.getByText('Could not load targets. Refresh to retry.')).toBeDefined()
+  expect(screen.getByText('Could not load targets. Use Check again to retry.')).toBeDefined()
+})
+
+
+it('distinguishes stale, failed, pending and inactive endpoints', async () => {
+  const fresh = {id: 1, checked_at: new Date().toISOString(), available: false, latency_ms: 2000}
+  const stale = {...fresh, id: 2, available: true, checked_at: new Date(Date.now() - 240000).toISOString()}
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/live')) return Response.json({status: 'alive'})
+    if (url.endsWith('/ready')) return Response.json({status: 'ready'})
+    return Response.json([
+      {id: 1, address: '10.0.0.1', port: 443, configured: true, latest: fresh},
+      {id: 2, address: '10.0.0.2', port: 443, configured: true, latest: stale},
+      {id: 3, address: '10.0.0.3', port: 443, configured: true, latest: null},
+      {id: 4, address: '10.0.0.4', port: 443, configured: false, latest: fresh},
+    ])
+  }))
+  render(<App />)
+  expect(await screen.findByText('Attention: a configured endpoint is down or has stale observations.')).toBeDefined()
+  for (const label of ['Down', 'Stale', 'Pending', 'Inactive']) {
+    expect(screen.getAllByText(label)).toHaveLength(2)
+  }
 })

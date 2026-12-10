@@ -13,7 +13,7 @@ docker compose config -q
 docker compose up --build -d
 ```
 
-Open **http://127.0.0.1:8080**. The dashboard checks both health endpoints and loads monitoring results on load and when you select **Check again**. Select an endpoint to see its history. Status is stale after three minutes without a new observation; history percentages refer only to the displayed page. The web server forwards same-origin API requests. The API is also available on loopback port 8000. PostgreSQL has no published port.
+Open **http://127.0.0.1:8080**. The dashboard checks both health endpoints and loads monitoring results on load, every 30 seconds and when you select **Check again**. Select an endpoint to see its paginated history and connection-attempt chart. Status is stale after three minutes without a new observation; history percentages refer only to the displayed page. The web server forwards same-origin API requests. The API is also available on loopback port 8000. PostgreSQL has no published port.
 
 | Endpoint | Success | Failure |
 | --- | --- | --- |

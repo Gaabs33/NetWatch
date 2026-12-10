@@ -5,7 +5,7 @@
 | M0.1 | Local foundation, API and database health checks, migrations, dashboard and CI |
 | M0.2a | Operator-configured TCP monitoring engine and read-only results API |
 | M0.2 | Further monitoring engine work |
-| M0.3 | Local dashboard, snapshot status and paginated history |
+| M0.3 | Local dashboard, automatic refresh, status, chart and paginated history |
 | M0.4 | Authorized network discovery and topology |
 | M0.5 | NetWatch Agent |
 | M0.6 | Advanced monitoring and SNMP |

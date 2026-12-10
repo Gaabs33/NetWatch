@@ -39,3 +39,10 @@ th { color: #a6b8b3; font-weight: 600; }
 .pagination { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 button[aria-pressed="true"] { border-color: #80eac4; }
+
+.latency-chart { border: 1px solid #354643; border-radius: .5rem; margin-block: 1rem; padding: 1rem; }
+.latency-chart figcaption, .latency-chart p, .monitoring .updated { font-size: .85rem; color: #a6b8b3; }
+.latency-chart svg { width: 100%; height: auto; max-height: 9rem; margin-block: .7rem; }
+.chart-axis { stroke: #50685e; }
+.chart-up { fill: #70e9b6; }
+.chart-down { fill: #ff9b89; }
