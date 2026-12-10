@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react'
+
+const probes = [
+  { path: 'live', title: 'API liveness', detail: 'Application process', expected: 'alive' },
+  { path: 'ready', title: 'Database readiness', detail: 'PostgreSQL connection', expected: 'ready' },
+] as const
+type State = 'Checking' | 'Healthy' | 'Unavailable'
+
+function Probe({ probe }: { probe: typeof probes[number] }) {
+  const [state, setState] = useState<State>('Checking')
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 5000)
+    let active = true
+    async function check() {
+      try {
+        const response = await fetch('/api/v1/health/' + probe.path, {
+          signal: controller.signal, cache: 'no-store',
+        })
+        if (!response.ok) throw new Error()
+        const data: unknown = await response.json()
+        const healthy = typeof data === 'object' && data !== null &&
+          'status' in data && data.status === probe.expected
+        if (active) setState(healthy ? 'Healthy' : 'Unavailable')
+      } catch {
+        if (active) setState('Unavailable')
+      } finally {
+        window.clearTimeout(timer)
+      }
+    }
+    void check()
+    return () => { active = false; controller.abort(); window.clearTimeout(timer) }
+  }, [probe])
+  return <li className="probe flex flex-wrap items-center justify-between gap-4">
+    <div><h2>{probe.title}</h2><p>{probe.detail}</p></div>
+    <span className={'badge ' + state.toLowerCase()} role="status">{state}</span>
+  </li>
+}
+
+export function App() {
+  const [run, setRun] = useState(0)
+  return <><header><div className="brand"><span aria-hidden="true">∿</span> NetWatch</div></header>
+    <main><div className="flex flex-wrap items-end justify-between gap-5">
+      <div><p className="eyebrow">LOCAL INSTANCE</p><h1>System health</h1></div>
+      <button onClick={() => setRun(n => n + 1)}>Check again</button>
+    </div><ul>{probes.map(probe => <Probe key={probe.path + run} probe={probe} />)}</ul></main></>
+}
