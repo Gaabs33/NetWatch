@@ -14,7 +14,11 @@ export type Ticket = {
 export const LIMIT = 50
 
 function validText(value: string, min: number, max: number) {
-  return value.length <= max && value.trim().length >= min && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(value)
+  return value.length <= max && value.trim().length >= min && [...value].every(char => {
+    const code = char.charCodeAt(0)
+    return (code >= 32 || code === 9 || code === 10 || code === 13) && code !== 127 &&
+      !(code >= 0x202a && code <= 0x202e) && !(code >= 0x2066 && code <= 0x2069)
+  })
 }
 
 export function createTicket(tickets: Ticket[], title: string, description: string, category: string, priority: string): Ticket[] {
@@ -56,7 +60,7 @@ function RequestForm({ tickets, setTickets, language }: Omit<Props, 'mode'>) {
       event.preventDefault()
       const next = createTicket(tickets, title, description, category, priority)
       if (next === tickets) { setError(true); return }
-      setTickets(previous => createTicket(previous, title, description, category, priority))
+      setTickets(next)
       setCreated(next.length); setTitle(''); setDescription(''); setError(false)
     }}>
       <div className="ticket-fields">
