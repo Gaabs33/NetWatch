@@ -29,6 +29,9 @@ services:
     build: ./backend
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      NETWATCH_TARGETS: ${NETWATCH_TARGETS:-[]}
+      NETWATCH_PORTS: ${NETWATCH_PORTS:-}
+      NETWATCH_CIDRS: ${NETWATCH_CIDRS:-}
     depends_on:
       migrate: {condition: service_completed_successfully}
     networks: [app, data]
