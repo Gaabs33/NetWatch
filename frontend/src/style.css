@@ -20,3 +20,29 @@ h2 { font-size: 1.15rem; font-weight: 600; }
 .badge { border-radius: 2rem; padding: .4rem .8rem; background: #263234; }
 .healthy { color: #8bf2bd; background: #19392b; }
 .unavailable { color: #ffb7a3; background: #402a25; }
+
+.monitoring { margin-top: 3rem; }
+.monitoring h2 { font-size: 1.7rem; margin-block: .5rem; }
+.monitoring h3 { font-weight: 600; margin-top: 1rem; }
+.monitoring p { color: #a6b8b3; margin-block: .5rem; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: .75rem; margin-block: 1.5rem; }
+.summary > div { border: 1px solid #354643; padding: 1rem; border-radius: .5rem; display: grid; gap: .35rem; }
+.summary strong { font-size: 1.8rem; }
+.summary span { color: #a6b8b3; }
+.table-scroll { overflow-x: auto; margin-block: 1rem; }
+table { width: 100%; text-align: left; border-collapse: collapse; font-size: .9rem; }
+th, td { border-bottom: 1px solid #354643; padding: .8rem .5rem; white-space: nowrap; }
+th { color: #a6b8b3; font-weight: 600; }
+.status-up { color: #8bf2bd; background: #19392b; }
+.status-down, .status-stale { color: #ffb7a3; background: #402a25; }
+.monitoring .incident { color: #ffb7a3; }
+.pagination { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button[aria-pressed="true"] { border-color: #80eac4; }
+
+.latency-chart { border: 1px solid #354643; border-radius: .5rem; margin-block: 1rem; padding: 1rem; }
+.latency-chart figcaption, .latency-chart p, .monitoring .updated { font-size: .85rem; color: #a6b8b3; }
+.latency-chart svg { width: 100%; height: auto; max-height: 9rem; margin-block: .7rem; }
+.chart-axis { stroke: #50685e; }
+.chart-up { fill: #70e9b6; }
+.chart-down { fill: #ff9b89; }

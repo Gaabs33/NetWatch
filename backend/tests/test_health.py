@@ -22,10 +22,24 @@ def test_health(
     monkeypatch.setenv("POSTGRES_PASSWORD", secrets.token_hex())
     probe = AsyncMock(side_effect=failure)
     monkeypatch.setattr(main, "check_database", probe)
-    with TestClient(main.app) as client:
+    with TestClient(main.app, base_url="http://localhost") as client:
         assert client.get("/api/v1/health/live").json() == {"status": "alive"}
         probe.assert_not_awaited()
         response = client.get("/api/v1/health/ready")
         assert response.status_code == code
         assert response.json() == {"status": status}
         probe.assert_awaited_once()
+
+
+def test_untrusted_host_and_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("POSTGRES_PASSWORD", secrets.token_hex())
+    monkeypatch.setenv("NETWATCH_TARGETS", "[]")
+    with TestClient(main.app, base_url="http://localhost") as client:
+        response = client.get("/api/v1/health/live")
+        assert response.headers["cache-control"] == "no-store"
+        rejected = client.get("/api/v1/health/live", headers={"Host": "evil.example"})
+        assert rejected.status_code == 400
+        assert client.get("/api/v1/targets?after=2147483648").status_code == 422
+        assert client.get("/api/v1/targets/0/status").status_code == 422
+        overflow = client.get("/api/v1/targets/1/history?before=9223372036854775808")
+        assert overflow.status_code == 422

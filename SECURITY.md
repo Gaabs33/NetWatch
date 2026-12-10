@@ -13,3 +13,7 @@ Health checks use a fixed database destination configured by the operator and a 
 ## Future target authorization and SSRF controls
 
 Before exposing target management over a network, require authenticated operators and server-side authorization for each target. Validate protocol, port and resolved IPv4/IPv6 addresses against the operator's explicit authorized ranges. Reject loopback, link-local, metadata and other protected destinations. Private networks require explicit authorization. Pin the validated address for each connection, revalidate redirects or disable them, and enforce egress restrictions, timeouts and rate limits.
+
+## Browser boundary
+
+Both the web proxy and API reject unexpected Host headers to reduce DNS rebinding risk. The API returns `Cache-Control: no-store`. These controls are defense in depth, not authentication: local applications and users can still read monitoring information. Do not publish the ports, use a remote tunnel, or put the service behind a public proxy. Keep the operator-configured target allowlist and independent network egress controls in place.
