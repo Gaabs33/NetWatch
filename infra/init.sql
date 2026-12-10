@@ -6,3 +6,4 @@ REVOKE ALL ON DATABASE netwatch FROM PUBLIC;
 GRANT CONNECT ON DATABASE netwatch TO netwatch, netwatch_migrate;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE, CREATE ON SCHEMA public TO netwatch_migrate;
+GRANT USAGE ON SCHEMA public TO netwatch;
