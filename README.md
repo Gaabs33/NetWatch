@@ -49,9 +49,19 @@ NETWATCH_PORTS=443
 NETWATCH_TARGETS='[{"address":"10.20.30.40","port":443}]'
 ```
 
-Recreate the API with `docker compose up -d --build`. Use **one API process** per database. The worker checks at startup, then waits 60 seconds after each cycle. It checks up to four endpoints concurrently with a two-second connection deadline. Latency measures elapsed connection-attempt time in milliseconds, including failed attempts. No application data is sent. Shutdown cancels active probes and closes sockets before disposing of the database pool.
+To also check ICMP echo on the same authorized host, use:
 
-CIDRs and ports are comma-separated allowlists. Provide at most 64 distinct literal IP/port pairs. The worker never enumerates a range. It accepts native global unicast IPv6 and eligible public or RFC1918 IPv4 addresses. Local, metadata, shared, multicast, reserved and IPv6 transition destinations are excluded. Invalid configuration prevents startup. Restrict network egress to approved destinations as an independent control.
+```dotenv
+NETWATCH_TARGETS='[{"address":"10.20.30.40","port":443},{"protocol":"icmp","address":"10.20.30.40"}]'
+```
+
+TCP remains the default protocol. ICMP has no port and uses the same literal-IP and CIDR checks. Each cycle sends three echo requests per ICMP target with a one-second deadline each. One or more matching replies means available. ICMP `latency_ms` is the mean RTT of replies, or null with complete loss. `packet_loss_pct` ranges from 0 to 100 for ICMP and is null for TCP. For a local probe error, availability and measurements are null and `probe_error` gives a safe reason such as `permission_denied`. Target, status and history responses include `protocol`.
+
+The API uses Linux ICMP datagram sockets. Compose permits ping sockets for the API's group (65532) inside its network namespace and drops all capabilities. No ping binary or raw socket is required. Existing target IDs, TCP histories and TCP configurations survive the migration.
+
+Recreate the API with `docker compose up -d --build`. Use **one API process** per database. The worker checks at startup, then waits 60 seconds after each cycle. It checks up to four endpoints concurrently. TCP connections have a two-second deadline. TCP latency measures elapsed connection-attempt time in milliseconds, including failed attempts. No application data is sent. Shutdown cancels active probes and closes sockets before disposing of the database pool.
+
+CIDRs and ports are comma-separated allowlists. Provide at most 64 distinct targets. TCP entries require an allowed port; ICMP entries omit it. The worker never enumerates a range. It accepts native global unicast IPv6 and eligible public or RFC1918 IPv4 addresses. Local, metadata, shared, multicast, reserved and IPv6 transition destinations are excluded. Invalid configuration prevents startup. Restrict network egress to approved destinations as an independent control.
 
 | GET endpoint | Result |
 | --- | --- |

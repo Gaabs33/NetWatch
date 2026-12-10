@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.monitor import probe
+from app.probes import probe
 from app.targets import Endpoint, configured_targets
 
 
@@ -64,9 +64,13 @@ def test_probe_connect_failure_and_cancellation() -> None:
             listener.bind(("127.0.0.1", 0))
             listener.listen()
             target = Endpoint(address="127.0.0.1", port=listener.getsockname()[1])
-            _, up, ms = await probe(target)
-            assert up and ms >= 0
-        assert not (await probe(target))[1]
+            result = await probe(target)
+            assert (
+                result.available
+                and result.latency_ms is not None
+                and result.latency_ms >= 0
+            )
+        assert (await probe(target)).available is False
         connect = AsyncMock(side_effect=asyncio.CancelledError)
         with patch.object(asyncio.get_running_loop(), "sock_connect", connect):
             with pytest.raises(asyncio.CancelledError):
@@ -84,10 +88,8 @@ def test_stalled_connect_has_deadline() -> None:
 
         with patch.object(asyncio.get_running_loop(), "sock_connect", stall):
             async with asyncio.timeout(4):
-                _, available, elapsed = await probe(
-                    Endpoint(address="10.4.2.1", port=443)
-                )
-            assert not available
-            assert 1500 <= elapsed < 4000
+                result = await probe(Endpoint(address="10.4.2.1", port=443))
+            assert result.available is False
+            assert result.latency_ms is not None and 1500 <= result.latency_ms < 4000
 
     asyncio.run(exercise())
