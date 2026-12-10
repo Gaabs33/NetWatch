@@ -51,3 +51,8 @@ button[aria-pressed="true"] { border-color: #80eac4; }
 .demo-notice strong { color: #a1f0c8; }
 .demo-notice p { color: #b8cdc2; margin-top: .4rem; }
 .brand .demo-tag { font: 600 .7rem ui-monospace, monospace; letter-spacing: .1em; border: 1px solid #678772; border-radius: .3rem; padding: .3rem .5rem; }
+
+.language-select { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .8rem; color: #b8cdc2; }
+.language-select select { color: #f1f7f4; background: #192921; border: 1px solid #50685e; border-radius: .4rem; padding: .45rem; max-width: 100%; }
+.language-select select:focus-visible { outline: 2px solid #80eac4; outline-offset: 3px; }
+.brand { flex-wrap: wrap; }

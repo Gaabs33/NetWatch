@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { App } from './App'
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); document.documentElement.lang = 'en' })
 
 it('checks both probes independently and recovers on retry', async () => {
   let readinessCalls = 0
@@ -77,4 +77,28 @@ it('distinguishes stale, failed, pending and inactive endpoints', async () => {
   for (const label of ['Down', 'Stale', 'Pending', 'Inactive']) {
     expect(screen.getAllByText(label)).toHaveLength(2)
   }
+})
+
+
+it('switches language, translates history and remembers the choice', async () => {
+  const latest = {id: 1, checked_at: new Date().toISOString(), available: true, latency_ms: 12.5}
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/live')) return Response.json({status: 'alive'})
+    if (url.endsWith('/ready')) return Response.json({status: 'ready'})
+    if (url.includes('/history')) return Response.json([latest])
+    return Response.json([{id: 1, address: '10.0.0.1', port: 443, configured: true, latest}])
+  }))
+  const view = render(<App />)
+  fireEvent.change(screen.getByRole('combobox', {name: 'Language'}), {target: {value: 'pt-BR'}})
+  expect(screen.getByRole('heading', {name: 'Saúde do sistema'})).toBeDefined()
+  expect(document.documentElement.lang).toBe('pt-BR')
+  fireEvent.click(await screen.findByRole('button', {name: '10.0.0.1:443'}))
+  expect(await screen.findByText('100% de verificações bem-sucedidas nesta página')).toBeDefined()
+  expect(screen.getByText('Sucesso')).toBeDefined()
+  expect(screen.getAllByText('12,5 ms')).toHaveLength(2)
+  view.unmount()
+  render(<App />)
+  expect(screen.getByRole('heading', {name: 'Saúde do sistema'})).toBeDefined()
+  fireEvent.change(screen.getByRole('combobox', {name: 'Idioma'}), {target: {value: 'en'}})
+  expect(screen.getByRole('heading', {name: 'System health'})).toBeDefined()
 })
