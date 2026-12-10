@@ -1,6 +1,7 @@
 import json
 import os
 from ipaddress import IPv4Address, ip_address, ip_network
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -8,7 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 class Endpoint(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True, extra="forbid")
     address: str
-    port: int = Field(ge=1, le=65535)
+    protocol: Literal["tcp", "icmp"] = "tcp"
+    port: int | None = Field(default=None, ge=1, le=65535)
 
 
 _PRIVATE = tuple(
@@ -68,9 +70,15 @@ def configured_targets() -> tuple[Endpoint, ...]:
                 and ip in (n.network_address, n.broadcast_address)
                 for n in networks
             )
-            if not safe or not authorized or boundary or target.port not in ports:
+            if (
+                not safe
+                or not authorized
+                or boundary
+                or (target.protocol == "tcp" and target.port not in ports)
+                or (target.protocol == "icmp" and target.port is not None)
+            ):
                 raise ValueError
-            endpoint = Endpoint(address=str(ip), port=target.port)
+            endpoint = target.model_copy(update={"address": str(ip)})
             if endpoint in targets:
                 raise ValueError
             targets.append(endpoint)

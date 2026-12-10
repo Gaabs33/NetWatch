@@ -27,6 +27,10 @@ services:
     networks: [data]
   api:
     build: ./backend
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    sysctls:
+      net.ipv4.ping_group_range: "65532 65532"
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       NETWATCH_TARGETS: ${NETWATCH_TARGETS:-[]}
