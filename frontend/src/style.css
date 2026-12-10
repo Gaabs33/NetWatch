@@ -46,3 +46,8 @@ button[aria-pressed="true"] { border-color: #80eac4; }
 .chart-axis { stroke: #50685e; }
 .chart-up { fill: #70e9b6; }
 .chart-down { fill: #ff9b89; }
+
+.demo-notice { border: 1px solid #678772; border-radius: .6rem; padding: 1rem 1.2rem; margin-bottom: 2rem; background: #192921; }
+.demo-notice strong { color: #a1f0c8; }
+.demo-notice p { color: #b8cdc2; margin-top: .4rem; }
+.brand .demo-tag { font: 600 .7rem ui-monospace, monospace; letter-spacing: .1em; border: 1px solid #678772; border-radius: .3rem; padding: .3rem .5rem; }

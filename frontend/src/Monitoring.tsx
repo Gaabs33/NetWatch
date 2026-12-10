@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiFetch, DEMO } from './api'
 
 type Observation = { id: number; checked_at: string; available: boolean; latency_ms: number }
 type Target = { id: number; address: string; port: number; configured: boolean; latest: Observation | null }
@@ -29,7 +30,7 @@ function useList<T>(url: string, validate: (item: unknown) => item is T, refresh
     let active = true
     async function load() {
       try {
-        const response = await fetch(url, { signal: controller.signal, cache: 'no-store' })
+        const response = await apiFetch(url, { signal: controller.signal, cache: 'no-store' })
         if (!response.ok) throw new Error('Request failed')
         const data: unknown = await response.json()
         if (!Array.isArray(data) || data.length > 100 || !data.every(validate)) {
@@ -148,7 +149,7 @@ export function Monitoring({ refresh }: { refresh: number }) {
   const [cursors, setCursors] = useState<number[]>([0])
   const after = cursors.at(-1) ?? 0
   return <section className="monitoring" aria-label="TCP monitoring">
-    <p className="eyebrow">AUTHORIZED ENDPOINTS</p><h2>TCP monitoring</h2>
+    <p className="eyebrow">{DEMO ? 'SIMULATED ENDPOINTS' : 'AUTHORIZED ENDPOINTS'}</p><h2>TCP monitoring</h2>
     <p>This page refreshes every 30 seconds. Select an endpoint to inspect its history.</p>
     <TargetPage key={after} after={after} refresh={refresh}
       previous={cursors.length > 1 ? () => setCursors(c => c.slice(0, -1)) : undefined}
