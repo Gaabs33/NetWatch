@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Monitoring } from './Monitoring'
 
 const probes = [
   { path: 'live', title: 'API liveness', detail: 'Application process', expected: 'alive' },
@@ -43,5 +44,5 @@ export function App() {
     <main><div className="flex flex-wrap items-end justify-between gap-5">
       <div><p className="eyebrow">LOCAL INSTANCE</p><h1>System health</h1></div>
       <button onClick={() => setRun(n => n + 1)}>Check again</button>
-    </div><ul>{probes.map(probe => <Probe key={probe.path + run} probe={probe} />)}</ul></main></>
+    </div><ul>{probes.map(probe => <Probe key={probe.path + run} probe={probe} />)}</ul><Monitoring key={run} /></main></>
 }
