@@ -84,7 +84,7 @@ it('distinguishes stale, failed, pending and inactive endpoints', async () => {
   }))
   render(<App />)
   expect(await screen.findByText('Attention: a configured endpoint is down or has stale observations.')).toBeDefined()
-  fireEvent.click(screen.getByRole('button', {name: 'Devices', exact: true}))
+  fireEvent.click(screen.getByRole('button', {name: /^Devices$/}))
   for (const label of ['Down', 'Stale', 'Pending', 'Inactive']) {
     expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1)
   }
