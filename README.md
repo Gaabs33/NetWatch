@@ -1,12 +1,12 @@
 # NetWatch
 
-[![Foundation CI](https://github.com/Gaabs33/NetWatch/actions/workflows/ci.yml/badge.svg?branch=feat%2Fm0.1-foundation)](https://github.com/Gaabs33/NetWatch/actions/workflows/ci.yml)
+[![Foundation CI](https://github.com/Gaabs33/NetWatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Gaabs33/NetWatch/actions/workflows/ci.yml)
 
-NetWatch is a self-hosted infrastructure monitoring project. The M0.1 foundation reports the health of its own API and PostgreSQL connection. See [the roadmap](docs/ROADMAP.md) for planned monitoring features.
+NetWatch is a self-hosted infrastructure monitoring project. The API reports its own health and records TCP availability and latency for explicitly configured endpoints. See [the roadmap](docs/ROADMAP.md) for planned monitoring features.
 
 ## Run locally
 
-Install Docker with Compose v2. Copy `.env.example` to `.env` and fill in all three values with different randomly generated passwords (for example, 32 random bytes encoded as hex). Keep this file private. PostgreSQL uses these values when initializing a new volume.
+For an existing M0.1 volume, apply the schema grant below before upgrading. For a new installation, install Docker with Compose v2. Copy `.env.example` to `.env` and fill in all three values with different randomly generated passwords (for example, 32 random bytes encoded as hex). Keep this file private. PostgreSQL uses these values when initializing a new volume.
 
 ```sh
 docker compose config -q
@@ -20,7 +20,7 @@ Open **http://127.0.0.1:8080**. The dashboard checks both endpoints on load and 
 | `/api/v1/health/live` | 200, `{"status":"alive"}` when the API serves requests | Independent of PostgreSQL |
 | `/api/v1/health/ready` | 200, `{"status":"ready"}` after `SELECT 1` | 503, `{"status":"unavailable"}` on database failure or timeout |
 
-The FastAPI modular monolith shares one bounded SQLAlchemy pool. Readiness has a three-second deadline. Compose waits for PostgreSQL and the Alembic baseline before starting the API. The baseline records the revision without creating application tables.
+The FastAPI modular monolith shares one bounded SQLAlchemy pool. Readiness has a three-second deadline. Compose waits for PostgreSQL and Alembic migrations before starting the API.
 
 ```sh
 docker compose run --rm migrate alembic upgrade head
@@ -31,3 +31,32 @@ docker compose down
 Stopping the stack preserves the database volume. Editing the environment file alone does not rotate credentials in an existing database. See [development commands](CONTRIBUTING.md) and [the security policy](SECURITY.md).
 
 Licensed under the [MIT License](LICENSE).
+
+## TCP monitoring (M0.2a)
+
+For an **existing M0.1 volume**, run this one-time grant with the existing database before upgrading. Fresh volumes receive it at initialization.
+
+```sh
+docker compose up -d db
+docker compose exec db psql -U postgres -d netwatch -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA public TO netwatch"
+```
+
+Monitoring is off by default. To monitor an endpoint you own, set all three values in the local environment file. Example for a single authorized server:
+
+```dotenv
+NETWATCH_CIDRS=10.20.30.40/32
+NETWATCH_PORTS=443
+NETWATCH_TARGETS='[{"address":"10.20.30.40","port":443}]'
+```
+
+Recreate the API with `docker compose up -d --build`. Use **one API process** per database. The worker checks at startup, then waits 60 seconds after each cycle. It checks up to four endpoints concurrently with a two-second connection deadline. Latency measures elapsed connection-attempt time in milliseconds, including failed attempts. No application data is sent. Shutdown cancels active probes and closes sockets before disposing of the database pool.
+
+CIDRs and ports are comma-separated allowlists. Provide at most 64 distinct literal IP/port pairs. The worker never enumerates a range. It accepts native global unicast IPv6 and eligible public or RFC1918 IPv4 addresses. Local, metadata, shared, multicast, reserved and IPv6 transition destinations are excluded. Invalid configuration prevents startup. Restrict network egress to approved destinations as an independent control.
+
+| GET endpoint | Result |
+| --- | --- |
+| `/api/v1/targets?after=0&limit=50` | Persisted targets in ascending ID order, including whether each is currently configured. |
+| `/api/v1/targets/{id}/status` | Most recent observation, or JSON null before the first result. |
+| `/api/v1/targets/{id}/history?limit=50` | Newest first. Pass the last result ID as exclusive `before` cursor for the next page. |
+
+Unknown targets return 404. Page sizes are 1?100. Removing a target from configuration stops new checks after restart and preserves its history. Results accumulate in the PostgreSQL volume; monitor disk usage.
