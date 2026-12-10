@@ -37,13 +37,9 @@ def test_untrusted_host_and_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     with TestClient(main.app, base_url="http://localhost") as client:
         response = client.get("/api/v1/health/live")
         assert response.headers["cache-control"] == "no-store"
-        assert (
-            client.get("/api/v1/health/live", headers={"Host": "evil.example"}).status_code
-            == 400
-        )
+        rejected = client.get("/api/v1/health/live", headers={"Host": "evil.example"})
+        assert rejected.status_code == 400
         assert client.get("/api/v1/targets?after=2147483648").status_code == 422
         assert client.get("/api/v1/targets/0/status").status_code == 422
-        assert (
-            client.get("/api/v1/targets/1/history?before=9223372036854775808").status_code
-            == 422
-        )
+        overflow = client.get("/api/v1/targets/1/history?before=9223372036854775808")
+        assert overflow.status_code == 422
