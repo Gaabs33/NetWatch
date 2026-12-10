@@ -226,7 +226,8 @@ const portuguese = {
   "Requests by department": "Chamados por departamento",
   "Illustrative SLA: normal 4h, high 2h, critical 1h.": "SLA ilustrativo: normal 4h, alto 2h, crítico 1h.",
   "No live connections; role and audit views are not security boundaries.": "Sem conexões reais; perfis e auditoria simulados não são controles de segurança.",
-  "Related asset": "Ativo relacionado"
+  "Related asset": "Ativo relacionado",
+  "Showing 8 of": "Mostrando 8 de"
 } as const
 type Message = keyof typeof portuguese
 

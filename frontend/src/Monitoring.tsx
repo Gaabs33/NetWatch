@@ -147,7 +147,8 @@ function Overview({ data, language, onView, onSelect }: {
   const tr = translator(language)
   const online = data.filter(item => status(item) === 'Up')
   const attention = data.filter(item => status(item) === 'Down' || status(item) === 'Stale' || status(item) === 'Degraded')
-  const mean = online.length ? online.reduce((sum, item) => sum + (item.latest?.latency_ms ?? 0), 0) / online.length : null
+  const measured = data.filter(item => status(item) === 'Up' || status(item) === 'Degraded')
+  const mean = measured.length ? measured.reduce((sum, item) => sum + (item.latest?.latency_ms ?? 0), 0) / measured.length : null
   const metrics = [
     [tr('Endpoint count'), data.length, tr('Registered targets'), 'neutral'],
     [tr('Up'), online.length, tr('Latest checks available'), 'green'],
@@ -163,7 +164,8 @@ function Overview({ data, language, onView, onSelect }: {
         <p>{tr('No offline or stale endpoints on this page.')}</p>}
     </section>
     <section className="panel inventory"><div className="section-heading"><h2>{tr('Monitored endpoints')}</h2><button className="text-action" onClick={() => onView('devices')}>{tr('View devices')} →</button></div>
-      <EndpointTable data={data.slice(0, 8)} language={language} onSelect={onSelect} /></section>
+      <EndpointTable data={data.slice(0, 8)} language={language} onSelect={onSelect} />
+      {data.length > 8 && <p className="muted">{tr('Showing 8 of')} {data.length} · {tr('View devices')}</p>}</section>
   </>
 }
 

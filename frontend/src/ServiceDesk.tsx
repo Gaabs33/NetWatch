@@ -18,7 +18,7 @@ export const LIMIT = 50
 function validText(value: string, min: number, max: number) {
   return value.length <= max && value.trim().length >= min && [...value].every(char => {
     const code = char.charCodeAt(0)
-    return (code >= 32 || code === 9 || code === 10 || code === 13) && code !== 127 &&
+    return (code >= 32 || code === 9 || code === 10 || code === 13) && !(code >= 127 && code <= 159) &&
       !(code >= 0x202a && code <= 0x202e) && !(code >= 0x2066 && code <= 0x2069)
   })
 }
