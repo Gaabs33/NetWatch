@@ -62,7 +62,7 @@ function LatencyChart({ data }: { data: Observation[] }) {
   const maximum = Math.max(1, ...samples.map(sample => sample.latency_ms))
   const step = 600 / samples.length
   return <figure className="latency-chart">
-    <figcaption>Connection attempt time · oldest to newest · maximum {maximum.toFixed(1)} ms</figcaption>
+    <figcaption>Connection attempt time · oldest to newest · scale maximum {maximum.toFixed(1)} ms</figcaption>
     <svg role="img" aria-label="Connection attempt time chart. Full values are listed in the table below."
       viewBox="0 0 600 112">
       <line x1="0" y1="108" x2="600" y2="108" className="chart-axis" />
@@ -115,7 +115,7 @@ function TargetPage({ after, previous, next, refresh }: {
   const { data, error, fetchedAt } = useList('/api/v1/targets?limit=64&after=' + after, target, refresh)
   const [selected, setSelected] = useState<number | null>(null)
   const current = data?.find(t => t.id === selected)
-  if (error) return <p role="alert">Could not load targets. Refresh to retry.</p>
+  if (error) return <p role="alert">Could not load targets. Use Check again to retry.</p>
   if (!data) return <p role="status">Loading targets…</p>
   const last = data.at(-1)
   return <>
