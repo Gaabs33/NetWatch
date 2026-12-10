@@ -1,0 +1,45 @@
+name: netwatch
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: netwatch
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}
+      NETWATCH_MIGRATION_PASSWORD: ${POSTGRES_MIGRATION_PASSWORD:?Set POSTGRES_MIGRATION_PASSWORD in .env}
+      NETWATCH_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/10-netwatch.sql:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "netwatch", "-d", "netwatch"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      POSTGRES_USER: netwatch_migrate
+      POSTGRES_PASSWORD: ${POSTGRES_MIGRATION_PASSWORD:?Set POSTGRES_MIGRATION_PASSWORD in .env}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [data]
+  api:
+    build: ./backend
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    networks: [app, data]
+    ports: ["127.0.0.1:8000:8000"]
+  web:
+    build: ./frontend
+    depends_on: [api]
+    networks: [app]
+    ports: ["127.0.0.1:8080:8080"]
+networks:
+  app: {}
+  data: {internal: true}
+volumes:
+  pgdata: {}

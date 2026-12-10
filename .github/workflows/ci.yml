@@ -1,0 +1,38 @@
+name: Foundation CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Backend checks
+        run: |
+          docker build --target checks -t netwatch-backend-checks backend
+          docker run --rm netwatch-backend-checks sh -ec 'ruff check . && ruff format --check . && mypy && pytest -q && bandit -qr app migrations && python -m pip_audit'
+      - name: Frontend checks
+        run: |
+          docker build --target build -t netwatch-web-checks frontend
+          docker run --rm netwatch-web-checks sh -ec 'npm run lint && npm run typecheck && npm test && npm audit'
+      - name: Exercise the local stack
+        shell: bash
+        run: |
+          export POSTGRES_MIGRATION_PASSWORD="$(openssl rand -hex 32)"
+          export POSTGRES_ADMIN_PASSWORD="$(openssl rand -hex 32)"
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          docker compose config -q
+          docker compose up --build -d
+          docker compose run --rm migrate alembic current --check-heads
+          base=http://127.0.0.1:8080
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 "$base/" | grep -q 'NetWatch'
+          curl -fsS "$base/api/v1/health/live" | jq -e '.status == "alive"'
+          curl -fsS "$base/api/v1/health/ready" | jq -e '.status == "ready"'
+          docker compose stop db
+          code=$(curl --max-time 5 -sS -o response.json -w '%{http_code}' "$base/api/v1/health/ready")
+          test "$code" = 503
+          jq -e '. == {"status":"unavailable"}' response.json
+          curl -fsS "$base/api/v1/health/live" | jq -e '.status == "alive"'

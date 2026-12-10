@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #101717; color: #f1f7f4; }
+header { border-bottom: 1px solid #304040; }
+.brand, main { width: min(56rem, 90%); margin: auto; }
+.brand { display: flex; gap: .7rem; align-items: center; padding-block: 1rem; font-weight: 700; }
+.brand span { color: #70e9b6; font: bold 2rem monospace; }
+main { padding-block: clamp(3rem, 9vw, 7rem); }
+.eyebrow, .badge { font: .8rem ui-monospace, monospace; }
+.eyebrow { color: #85dcb6; letter-spacing: .12em; }
+h1 { font-size: clamp(2.5rem, 7vw, 4.25rem); font-weight: 600; letter-spacing: -.055em; line-height: 1.15; }
+button { border: 1px solid #50685e; border-radius: .45rem; padding: .6rem 1rem; cursor: pointer; }
+button:hover { background: #25372e; }
+button:focus-visible { outline: 2px solid #80eac4; outline-offset: 4px; }
+ul { margin-top: 2.5rem; border-block: 1px solid #354643; }
+.probe { padding: 1.6rem .4rem; }
+.probe + .probe { border-top: 1px solid #2a3936; }
+h2 { font-size: 1.15rem; font-weight: 600; }
+.probe p { color: #a6b8b3; margin-top: .25rem; }
+.badge { border-radius: 2rem; padding: .4rem .8rem; background: #263234; }
+.healthy { color: #8bf2bd; background: #19392b; }
+.unavailable { color: #ffb7a3; background: #402a25; }
