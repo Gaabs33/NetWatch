@@ -6,4 +6,6 @@ From this directory: `npm ci --ignore-scripts`, then `npm run lint`, `npm test`,
 
 The language selector supports English (default) and Brazilian Portuguese, with preference stored locally in the browser. No account or external translation service is needed.
 
-The operations console provides separate overview, device search/filter, per-endpoint history, health and settings views. The demo remains browser-only and read-only. No new dependencies were added.
+The operations console provides separate overview, device search/filter, per-endpoint history, health and settings views. Monitoring remains browser-only and read-only. No new dependencies were added.
+
+Service Desk is a tab-local, in-memory role simulation, not a real ticketing backend. It accepts fictional text only, with bounded fields and a 50-request cap. No attachments, email, network transmission, storage of ticket data, authentication, authorization, or cross-device synchronization. Reloading clears the queue. Do not use for actual support or personal data. The employee/technician views are intentionally not a security boundary.

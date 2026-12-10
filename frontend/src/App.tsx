@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Monitoring, type View } from './Monitoring'
+import { ServiceDesk, type Ticket } from './ServiceDesk'
 import { apiFetch, DEMO } from './api'
 import { readLanguage, saveLanguage, translator, type Language } from './i18n'
 
@@ -46,6 +47,8 @@ const pages = [
   { id: 'devices', label: 'Devices', detail: 'Current endpoint status and TCP attempt times.' },
   { id: 'history', label: 'Monitoring history', detail: 'Inspect connection attempts for a selected endpoint.' },
   { id: 'system', label: 'System health', detail: 'Application and database health checks.' },
+  { id: 'portal', label: 'Support portal', detail: 'Open and track simulated support requests.' },
+  { id: 'desk', label: 'Service desk', detail: 'Manage simulated service orders.' },
   { id: 'settings', label: 'Settings', detail: 'Language and instance information.' },
 ] as const
 type Page = typeof pages[number]['id']
@@ -56,6 +59,8 @@ function NavIcon({ page }: { page: Page }) {
     devices: 'M4 4h16v6H4z M4 14h16v6H4z M7 7h1 M7 17h1',
     history: 'M3 12h4l3-7 4 14 3-7h4',
     system: 'M12 21s-9-5-9-12V5l9-3 9 3v4c0 7-9 12-9 12z M8 12l3 3 5-6',
+    portal: 'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5',
+    desk: 'M5 3h14v18H5z M8 7h8 M8 12h8 M8 17h5',
     settings: 'M4 7h16 M4 17h16 M9 4v6 M15 14v6',
   }
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -65,6 +70,7 @@ function NavIcon({ page }: { page: Page }) {
 export function App() {
   const [run, setRun] = useState(0)
   const [page, setPage] = useState<Page>('overview')
+  const [tickets, setTickets] = useState<Ticket[]>([])
   const [language, setLanguage] = useState<Language>(readLanguage)
   const t = translator(language)
   const current = pages.find(item => item.id === page) ?? pages[0]
@@ -87,7 +93,7 @@ export function App() {
     <aside className="sidebar">
       <div className="brand"><strong>NETWATCH</strong><small>{t('Operations console')}</small></div>
       <div className="nav-caption">{t('Workspace')}</div>
-      <nav aria-label={t('Main navigation')}>{pages.map(item =>
+      <nav aria-label={t('Main navigation')}>{pages.filter(item => DEMO || (item.id !== 'portal' && item.id !== 'desk')).map(item =>
         <button key={item.id} aria-current={page === item.id ? 'page' : undefined} onClick={() => setPage(item.id)}>
           <NavIcon page={item.id} /><span>{t(item.label)}</span>
         </button>)}</nav>
@@ -101,6 +107,11 @@ export function App() {
       <main>
         <div className="page-heading"><h1>{t(current.label)}</h1><p>{t(current.detail)}</p></div>
         {DEMO && <div className="demo-notice" role="note"><strong>DEMO</strong> {t('Simulation · No real network connections')}</div>}
+        {DEMO && page === 'overview' && <section className="panel desk-summary">
+          <div><h2>{t('Service desk')}</h2><p>{tickets.filter(ticket => ticket.status !== 'Resolved').length} · {t('Open requests')}</p></div>
+          <button className="text-action" onClick={() => setPage('desk')}>{t('View service desk')} →</button>
+        </section>}
+        {DEMO && (page === 'portal' || page === 'desk') && <ServiceDesk key={page} mode={page} tickets={tickets} setTickets={setTickets} language={language} />}
         {monitoring && <Monitoring refresh={run} language={language} view={page as View} onView={setPage} />}
         {page === 'system' && <ul className="health-panel">{probes.map(probe => <Probe key={probe.path + run} probe={probe} language={language} />)}</ul>}
         {page === 'settings' && <section className="panel preferences">
