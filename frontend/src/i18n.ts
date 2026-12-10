@@ -150,7 +150,24 @@ const portuguese = {
   "Technician view": "Visão do técnico",
   "Employee view": "Visão do funcionário",
   "View service desk": "Ver central de atendimento",
-  "No real requests are sent.": "Nenhum chamado real é enviado."
+  "No real requests are sent.": "Nenhum chamado real é enviado.",
+  "Finance": "Financeiro",
+  "Sales": "Comercial",
+  "Logistics": "Logística",
+  "Operations": "Operações",
+  "Human resources": "Recursos humanos",
+  "Switch": "Switch",
+  "Server": "Servidor",
+  "Router": "Roteador",
+  "Normal operation": "Operação normal",
+  "Printer outage": "Impressora offline",
+  "Switch outage": "Falha de switch",
+  "Server outage": "Servidor indisponível",
+  "Internet outage": "Queda de internet",
+  "High latency": "Latência elevada",
+  "Degraded": "Degradado",
+  "Offline, stale or degraded": "Offline, desatualizados ou degradados",
+  "Some endpoints need attention.": "Alguns dispositivos precisam de atenção."
 } as const
 type Message = keyof typeof portuguese
 

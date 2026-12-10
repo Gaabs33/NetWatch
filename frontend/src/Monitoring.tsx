@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react'
-import { apiFetch } from './api'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { apiFetch, DEMO } from './api'
 import { formatLatency, translator, type Language } from './i18n'
+
+import { assets, type Scenario } from './lab'
+
+const ScenarioContext = createContext<Scenario>('normal')
+const PAGE_SIZE = DEMO ? 100 : 64
 
 type Observation = { id: number; checked_at: string; available: boolean; latency_ms: number }
 type Target = { id: number; address: string; port: number; configured: boolean; latest: Observation | null }
@@ -24,6 +29,7 @@ function target(value: unknown): value is Target {
 }
 
 function useList<T>(url: string, validate: (item: unknown) => item is T, refresh: number): Load<T[]> {
+  const scenario = useContext(ScenarioContext)
   const [state, setState] = useState<Load<T[]>>({ data: null, error: false, fetchedAt: null })
   useEffect(() => {
     const controller = new AbortController()
@@ -31,7 +37,7 @@ function useList<T>(url: string, validate: (item: unknown) => item is T, refresh
     let active = true
     async function load() {
       try {
-        const response = await apiFetch(url, { signal: controller.signal, cache: 'no-store' })
+        const response = await apiFetch(url, { signal: controller.signal, cache: 'no-store' }, scenario)
         if (!response.ok) throw new Error('Request failed')
         const data: unknown = await response.json()
         if (!Array.isArray(data) || data.length > 100 || !data.every(validate)) {
@@ -46,7 +52,7 @@ function useList<T>(url: string, validate: (item: unknown) => item is T, refresh
     }
     void load()
     return () => { active = false; controller.abort(); window.clearTimeout(timer) }
-  }, [url, validate, refresh])
+  }, [url, validate, refresh, scenario])
   return state
 }
 
@@ -57,7 +63,7 @@ function status(t: Target) {
   if (!t.configured) return 'Inactive'
   if (!t.latest) return 'Pending'
   if (Date.now() - Date.parse(t.latest.checked_at) > 180000) return 'Stale'
-  return t.latest.available ? 'Up' : 'Down'
+  return t.latest.available ? (DEMO && t.latest.latency_ms >= 300 ? 'Degraded' : 'Up') : 'Down'
 }
 function LatencyChart({ data, language }: { data: Observation[]; language: Language }) {
   const tr = translator(language)
@@ -113,7 +119,7 @@ function HistoryPage({ id, before, previous, next, refresh, language }: {
 }
 
 export type View = 'overview' | 'devices' | 'history'
-const states = ['Up', 'Down', 'Stale', 'Pending', 'Inactive'] as const
+const states = ['Up', 'Down', 'Stale', 'Pending', 'Inactive', 'Degraded'] as const
 
 function EndpointStatus({ item, language }: { item: Target; language: Language }) {
   const state = status(item)
@@ -140,24 +146,24 @@ function Overview({ data, language, onView, onSelect }: {
 }) {
   const tr = translator(language)
   const online = data.filter(item => status(item) === 'Up')
-  const attention = data.filter(item => status(item) === 'Down' || status(item) === 'Stale')
+  const attention = data.filter(item => status(item) === 'Down' || status(item) === 'Stale' || status(item) === 'Degraded')
   const mean = online.length ? online.reduce((sum, item) => sum + (item.latest?.latency_ms ?? 0), 0) / online.length : null
   const metrics = [
     [tr('Endpoint count'), data.length, tr('Registered targets'), 'neutral'],
     [tr('Up'), online.length, tr('Latest checks available'), 'green'],
-    [tr('Needs attention'), attention.length, tr('Offline or stale'), 'amber'],
+    [tr('Needs attention'), attention.length, tr('Offline, stale or degraded'), 'amber'],
     [tr('Mean latency'), mean === null ? '—' : formatLatency(mean, language) + ' ms', tr('Successful latest checks'), 'blue'],
   ]
   return <>
     <div className="metrics" aria-label={tr('Current snapshot')}>{metrics.map(([label, value, detail, tone]) =>
       <div className="metric panel" key={label}><span>{label}</span><strong className={'tone-' + tone}>{value}</strong><small>{detail}</small></div>)}</div>
     <section className="panel attention"><div className="section-heading"><h2>{tr('Attention queue')} <span>{attention.length}</span></h2></div>
-      {attention.length ? <><p className="incident" role="status">{tr('Attention: a configured endpoint is down or has stale observations.')}</p>
-        <div className="attention-items">{attention.map(item => <div key={item.id}><button className="endpoint-link" onClick={() => onSelect(item.id)}>{endpoint(item)}</button><EndpointStatus item={item} language={language} /></div>)}</div></> :
+      {attention.length ? <><p className="incident" role="status">{tr(DEMO ? 'Some endpoints need attention.' : 'Attention: a configured endpoint is down or has stale observations.')}</p>
+        <div className="attention-items">{attention.slice(0, 8).map(item => <div key={item.id}><button className="endpoint-link" onClick={() => onSelect(item.id)}>{endpoint(item)}</button><EndpointStatus item={item} language={language} /></div>)}</div></> :
         <p>{tr('No offline or stale endpoints on this page.')}</p>}
     </section>
     <section className="panel inventory"><div className="section-heading"><h2>{tr('Monitored endpoints')}</h2><button className="text-action" onClick={() => onView('devices')}>{tr('View devices')} →</button></div>
-      <EndpointTable data={data} language={language} onSelect={onSelect} /></section>
+      <EndpointTable data={data.slice(0, 8)} language={language} onSelect={onSelect} /></section>
   </>
 }
 
@@ -166,7 +172,7 @@ function TargetPage({ after, previous, next, refresh, language, view, onView }: 
   previous?: () => void; next: (cursor: number) => void
 }) {
   const tr = translator(language)
-  const { data, error, fetchedAt } = useList('/api/v1/targets?limit=64&after=' + after, target, refresh)
+  const { data, error, fetchedAt } = useList('/api/v1/targets?limit=' + PAGE_SIZE + '&after=' + after, target, refresh)
   const [selected, setSelected] = useState<number | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
@@ -174,7 +180,7 @@ function TargetPage({ after, previous, next, refresh, language, view, onView }: 
   if (!data) return <p role="status">{tr('Loading targets…')}</p>
   const last = data.at(-1)
   const current = data.find(item => item.id === selected) ?? data[0]
-  const visible = data.filter(item => endpoint(item).toLowerCase().includes(query.trim().toLowerCase()) && (filter === 'all' || status(item) === filter))
+  const visible = data.filter(item => (endpoint(item) + (DEMO ? ' ' + (assets.find(asset => asset.id === item.id)?.name ?? '') : '')).toLowerCase().includes(query.trim().toLowerCase()) && (filter === 'all' || status(item) === filter))
   function open(id: number) { setSelected(id); onView('history') }
   return <>
     <p className="updated">{tr('Last refreshed:')} {fetchedAt ? new Date(fetchedAt).toLocaleTimeString(language === 'en' ? 'en-US' : language) : '—'} · {tr('Overview of the current page of endpoints.')}</p>
@@ -192,22 +198,22 @@ function TargetPage({ after, previous, next, refresh, language, view, onView }: 
           {data.map(item => <option key={item.id} value={item.id}>{endpoint(item)}</option>)}</select></label>
         <History key={current.id} id={current.id} refresh={refresh} language={language} /></> : <p>{tr('No endpoints to inspect.')}</p>}
     </section>}
-    {(previous || data.length === 64) && <nav className="pagination" aria-label={tr('Target pages')}>
+    {(previous || data.length === PAGE_SIZE) && <nav className="pagination" aria-label={tr('Target pages')}>
       <button disabled={!previous} onClick={previous}>{tr('Previous targets')}</button>
-      <button disabled={data.length !== 64 || !last} onClick={() => { if (last) next(last.id) }}>{tr('Next targets')}</button>
+      <button disabled={data.length !== PAGE_SIZE || !last} onClick={() => { if (last) next(last.id) }}>{tr('Next targets')}</button>
     </nav>}
   </>
 }
 
-export function Monitoring({ refresh, language, view, onView }: {
-  refresh: number; language: Language; view: View; onView: (view: View) => void
+export function Monitoring({ refresh, language, view, onView, scenario = 'normal' }: {
+  refresh: number; language: Language; view: View; onView: (view: View) => void; scenario?: Scenario
 }) {
   const tr = translator(language)
   const [cursors, setCursors] = useState<number[]>([0])
   const after = cursors.at(-1) ?? 0
-  return <section className="monitoring" aria-label={tr('TCP monitoring')}>
+  return <ScenarioContext.Provider value={scenario}><section className="monitoring" aria-label={tr('TCP monitoring')}>
     <TargetPage key={after} after={after} refresh={refresh} language={language} view={view} onView={onView}
       previous={cursors.length > 1 ? () => setCursors(c => c.slice(0, -1)) : undefined}
       next={cursor => setCursors(c => [...c, cursor])} />
-  </section>
+  </section></ScenarioContext.Provider>
 }
