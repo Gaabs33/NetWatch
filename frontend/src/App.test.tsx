@@ -1,8 +1,16 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { App } from './App'
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); document.documentElement.lang = 'en' })
+beforeEach(() => {
+  const values = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  })
+})
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); document.documentElement.lang = 'en' })
 
 it('checks both probes independently and recovers on retry', async () => {
   let readinessCalls = 0
